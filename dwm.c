@@ -296,7 +296,8 @@ static Drw *drw;
 static Monitor *mons, *selmon;
 static Window root, wmcheckwin;
 static int blw;
-int allocd = 0;
+void **allocd_settings;
+static int allocd_settings_count = 0;
 
 /* configuration, allows nested code to access above variables */
 #include "config.h"
@@ -2367,9 +2368,13 @@ zoom(const Arg *arg)
 static const char *conf_file = "/home/davis/.config/dwm/dwm.conf";
 //Expects to see a char **
 static void hot_reload(const Arg *arg){
-  if(allocd){
-    free(dmenucmd[0]);
+
+  //Free all previous alloc'd
+  while(allocd_settings_count > 0){
+    free(allocd_settings[allocd_settings_count]);
+    allocd_settings_count--;
   }
+
   char buf[128];
   int fd = open(conf_file, O_RDONLY);
   if(fd == 0){
@@ -2389,7 +2394,7 @@ static void hot_reload(const Arg *arg){
     dmenucmd[0] = ptr;
     dmenucmd[1] = NULL;
     dmenucmd[2] = NULL;
-    allocd = 1;
+    allocd_settings_count++;
   }
   LOG(dmenucmd[0]);
   LOG(dmenucmd[1]);
