@@ -212,6 +212,7 @@ static void setclientstate(Client *c, long state);
 static void setfocus(Client *c);
 static void setfullscreen(Client *c, int fullscreen);
 static void setgaps(const Arg *arg);
+static void hot_reload(const Arg *arg);
 static void setlayout(const Arg *arg);
 static void setmfact(const Arg *arg);
 static void setup(void);
@@ -2339,6 +2340,39 @@ zoom(const Arg *arg)
 		return;
 	pop(c);
 }
+
+#define LOGERR(err) do{ \
+  FILE *testfile = fopen("/tmp/reload_err", "a");\
+  fputs(err, testfile);\
+  fclose(testfile);\
+}while(0)
+
+#define LOG(msg) do{ \
+  FILE *testfile = fopen("/tmp/reload_log", "a");\
+  fputs(msg, testfile);\
+  fclose(testfile);\
+}while(0)
+
+static const char *conf_file = "/home/davis/.config/dwm/dwm.conf";
+static void hot_reload(const Arg *arg){
+  LOG((char *)arg->v);
+  char buf[128];
+  FILE *fd = fopen(conf_file, "r");
+  if(fd == NULL){
+    LOGERR("failed to open dwm.conf");
+    return;
+  }
+  size_t bytes_read = fread(buf, sizeof(buf), sizeof(char), fd);
+  buf[bytes_read] = 0; // < Null terminate for saftey :D
+  char *ptr = (char *)malloc(bytes_read*sizeof(char));
+  strncpy(ptr,buf,bytes_read);
+  fclose(fd);
+  LOG(ptr);
+  free(ptr);
+  ptr = NULL;
+}
+#undef LOG
+#undef LOGERR
 
 int
 main(int argc, char *argv[])
