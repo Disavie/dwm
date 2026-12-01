@@ -5,9 +5,9 @@
 static const unsigned int borderpx  = 2;        /* border pixel of windows */
 static const unsigned int gappx     = 4;        /* gap pixel between windows */
 static const unsigned int snap      = 5;       /* snap pixel */
-static const int user_bh            = 0;        /* 2 is the default spacing around the bar's font */
+static int user_bh            = 0;        /* 2 is the default spacing around the bar's font */
 static const int showbar            = 1;        /* 0 means no bar */
-static const int topbar             = 1;        /* 0 means bottom bar */
+static int topbar             = 1;        /* 0 means bottom bar */
 static const char *fonts[] = {
     "monospace:size=8",
     "Symbols Nerd Font:size=8",
@@ -93,7 +93,11 @@ static const Layout layouts[] = {
 
 /* commands */
 static char dmenumon[2] = "0"; /* component of dmenucmd, manipulated in spawn() */
-static char *dmenucmd[] = {"rofi", "-show", "run", NULL};
+
+static const char *default_dmenucmd[] = { "rofi", "-show", "run", NULL };
+static const char **dmenucmd = default_dmenucmd;
+static size_t dmenucmd_len = 3;
+
 static const char *quickbrowsercmd[] = {"rofi", "-show", "websearch", NULL};
 static const char *termcmd[]  = { "alacritty", NULL };
 
@@ -104,18 +108,13 @@ static const char *volumedown[] = { "amixer", "set", "Master", "5%-", NULL };
 static const char *volumemute[] = { "amixer", "set", "Master", "toggle", NULL };
 static const char *screenshot[] = {"sh", "-c", "maim -s | xclip -selection clipboard -t image/png -i", NULL};
 
-typedef enum {
-  KEYBIND,
-  LAUNCHER
-}setting_t;
-//{<type_of_setting>, <setting_to_change>}
-static Key keys[] = {
-  { MODKEY|ShiftMask,             XK_r,      hot_reload,     {.i = LAUNCHER}},
+static Key keys[] = {                                         //1st is len of list, list of items that can be reloaded from hot_reload
+  { MODKEY|ShiftMask,             XK_r,      load_config,     {.i = 6}  },
   { MODKEY,                       XK_minus,  setgaps,        {.i = -1 } },
   { MODKEY,                       XK_equal,  setgaps,        {.i = +1 } },
   { MODKEY|ShiftMask,             XK_equal,  setgaps,        {.i = 0  } },
   /* modifier                     key        function        argument */
-  { MODKEY,                       XK_d,      spawn,          {.v = dmenucmd } },
+  { MODKEY,                       XK_d,      spawn,          {.v = default_dmenucmd} },
   { MODKEY,		                XK_n,      spawn,          {.v = quickbrowsercmd } },
   { MODKEY,		                XK_Return, spawn,          {.v = termcmd } },
   { MODKEY,                       XK_b,      togglebar,      {0} },

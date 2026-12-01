@@ -227,7 +227,8 @@ static void setclientstate(Client *c, long state);
 static void setfocus(Client *c);
 static void setfullscreen(Client *c, int fullscreen);
 static void setgaps(const Arg *arg);
-static void hot_reload(const Arg *arg);
+static void load_config(const Arg *arg);
+static void free_settings(void *set);
 static void setlayout(const Arg *arg);
 static void setmfact(const Arg *arg);
 static void setup(void);
@@ -296,8 +297,8 @@ static Drw *drw;
 static Monitor *mons, *selmon;
 static Window root, wmcheckwin;
 static int blw;
-void **allocd_settings;
-static int allocd_settings_count = 0;
+
+
 
 /* configuration, allows nested code to access above variables */
 #include "config.h"
@@ -554,9 +555,6 @@ cleanup(void)
 	XSync(dpy, False);
 	XSetInputFocus(dpy, PointerRoot, RevertToPointerRoot, CurrentTime);
 	XDeleteProperty(dpy, root, netatom[NetActiveWindow]);
-  if(allocd){
-    free(dmenucmd[0]);
-  }
 }
 
 void
@@ -1869,9 +1867,14 @@ void
 spawn(const Arg *arg)
 {
 	struct sigaction sa;
+  const void *cmd = arg->v;
 
-	if (arg->v == dmenucmd)
+	if (cmd == default_dmenucmd){
+    //attempt to spawn loaded-dmenucmd, otherwise use default
+    if(dmenucmd != NULL)
+      cmd = dmenucmd;
 		dmenumon[0] = '0' + selmon->num;
+  }
 	if (fork() == 0) {
 		if (dpy)
 			close(ConnectionNumber(dpy));
@@ -1880,12 +1883,13 @@ spawn(const Arg *arg)
 		sigemptyset(&sa.sa_mask);
 		sa.sa_flags = 0;
 		sa.sa_handler = SIG_DFL;
-    LOG(((char **)arg->v)[0]);
-    LOG(dmenucmd[0]);
-    LOG(arg->v == dmenucmd ? "same array" : "different array");	sigaction(SIGCHLD, &sa, NULL);
+    LOG("in spawn!");
+    for(int i = 0 ; i < dmenucmd_len; i++)
+      LOG(((char **)cmd)[i]);
 
-		execvp(((char **)arg->v)[0], (char **)arg->v);
-		die("dwm: execvp '%s' failed:", ((char **)arg->v)[0]);
+		execvp(((char **)cmd)[0], (char **)cmd);
+		//execvp(((char **)arg->v)[0], (char **)arg->v);
+		die("dwm: execvp '%s' failed:", ((char **)cmd)[0]);
 	}
 }
 
@@ -2367,38 +2371,75 @@ zoom(const Arg *arg)
 
 static const char *conf_file = "/home/davis/.config/dwm/dwm.conf";
 //Expects to see a char **
-static void hot_reload(const Arg *arg){
+//{.v = {4, termcmd, dmenucmd, &user_bh, &topbar, keys}}},
+static void load_config(const Arg *arg){
+  // Max num of args a bind in dwm.conf may have, make this better later with malloc
+  #define TOKENS_MAX 10
 
   //Free all previous alloc'd
-  while(allocd_settings_count > 0){
-    free(allocd_settings[allocd_settings_count]);
-    allocd_settings_count--;
-  }
+  free_settings((void*)dmenucmd);
+  LOG("passed free");
 
-  char buf[128];
-  int fd = open(conf_file, O_RDONLY);
+  FILE *fd = fopen(conf_file, "r");
   if(fd == 0){
     LOGERR("failed to open dwm.conf");
     return;
   }
-  int bytes_read = read(fd, buf, sizeof(buf)/sizeof(char));
-  buf[bytes_read] = 0; // < Null terminate for saftey :D
-  char *ptr = (char *)malloc(bytes_read*sizeof(char)+1);
-  strncpy(ptr,buf,bytes_read);
-  close(fd);
-  if(ptr[strlen(ptr)-1] == '\n'){
-    ptr[strlen(ptr)-1] = 0;
+
+  int len = arg->i;
+  char *line = NULL;
+  size_t n;
+  char *tokens[TOKENS_MAX];
+  int tokensc = 0;
+  //Read current line of dwm.conf
+  while(getline(&line, &n, fd) != -1){
+    line[strlen(line)-1] = 0; //< Strip trailing \n
+    //Get all* items for the line as tokens
+    LOG(line);
+    char * tok = strtok(line," ");
+    while(1){
+      LOG(tok);
+      tokens[tokensc++] = tok;
+      if((tok = strtok(NULL," ")) == NULL) break;
+    }
+    //Check if we add should update any settings
+
+    for(int i = 0; i < len; i++){
+      //Refresh dmenucmd
+      if(strcmp(tokens[0], "run") == 0){
+        dmenucmd = malloc(sizeof(char *) * (tokensc + 1));
+        for(int j = 0; j < tokensc; j++){
+          dmenucmd[j] = strdup(tokens[j+1]);
+        }
+        dmenucmd[tokensc-1] = NULL;
+        dmenucmd_len = tokensc-1;
+
+      } else if(strcmp(tokens[0], "topbar") == 0){
+        topbar = atoi(tokens[1]);
+      } else if(strcmp(tokens[0], "user_bh") == 0){
+        topbar = atoi(tokens[1]);
+      }
+    }
+    free(line);
   }
-  LOG(ptr);
-  if(arg->i == LAUNCHER){
-    dmenucmd[0] = ptr;
-    dmenucmd[1] = NULL;
-    dmenucmd[2] = NULL;
-    allocd_settings_count++;
+  LOG("about to exit load_config");
+
+}
+
+void
+free_settings(void * set){
+  //explicity pass on the cast where this is the stack allocated default_dmenucmd 
+  LOG(default_dmenucmd);
+  LOG(dmenucmd);
+  if(set == dmenucmd && set != default_dmenucmd){
+    int l = dmenucmd_len;
+    while(l > 0){
+      free((void *)dmenucmd[--l]);
+    }
+    free(dmenucmd);
+    dmenucmd = NULL;
+    dmenucmd_len = 0;
   }
-  LOG(dmenucmd[0]);
-  LOG(dmenucmd[1]);
-  LOG(dmenucmd[2]);
 }
 
 int
@@ -2418,6 +2459,8 @@ main(int argc, char *argv[])
 	if (pledge("stdio rpath proc exec", NULL) == -1)
 		die("pledge");
 #endif /* __OpenBSD__ */
+  const Arg _init = { .i = 6 };
+  load_config(&(_init));
 	scan();
 	run();
 	cleanup();
