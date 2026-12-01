@@ -20,6 +20,20 @@
  *
  * To understand everything else, start reading main().
  */
+
+#define LOGERR(err) do{ \
+  FILE *testfile = fopen("/tmp/reload_err", "a");\
+  fprintf(testfile, "%s\n", err);\
+  fclose(testfile);\
+}while(0)
+
+#define LOG(msg) do{ \
+  FILE *testfile = fopen("/tmp/reload_log", "a");\
+  fprintf(testfile, "\'%s\'\n", msg);\
+  fclose(testfile);\
+}while(0)
+
+
 #include <errno.h>
 #include <locale.h>
 #include <signal.h>
@@ -282,6 +296,7 @@ static Drw *drw;
 static Monitor *mons, *selmon;
 static Window root, wmcheckwin;
 static int blw;
+int allocd = 0;
 
 /* configuration, allows nested code to access above variables */
 #include "config.h"
@@ -538,6 +553,9 @@ cleanup(void)
 	XSync(dpy, False);
 	XSetInputFocus(dpy, PointerRoot, RevertToPointerRoot, CurrentTime);
 	XDeleteProperty(dpy, root, netatom[NetActiveWindow]);
+  if(allocd){
+    free(dmenucmd[0]);
+  }
 }
 
 void
@@ -1861,7 +1879,9 @@ spawn(const Arg *arg)
 		sigemptyset(&sa.sa_mask);
 		sa.sa_flags = 0;
 		sa.sa_handler = SIG_DFL;
-		sigaction(SIGCHLD, &sa, NULL);
+    LOG(((char **)arg->v)[0]);
+    LOG(dmenucmd[0]);
+    LOG(arg->v == dmenucmd ? "same array" : "different array");	sigaction(SIGCHLD, &sa, NULL);
 
 		execvp(((char **)arg->v)[0], (char **)arg->v);
 		die("dwm: execvp '%s' failed:", ((char **)arg->v)[0]);
@@ -2342,40 +2362,39 @@ zoom(const Arg *arg)
 	pop(c);
 }
 
-#define LOGERR(err) do{ \
-  FILE *testfile = fopen("/tmp/reload_err", "a");\
-  fprintf(testfile, "%s\n", err);\
-  fclose(testfile);\
-}while(0)
-
-#define LOG(msg) do{ \
-  FILE *testfile = fopen("/tmp/reload_log", "a");\
-  fprintf(testfile, "%s\n", msg);\
-  fclose(testfile);\
-}while(0)
 
 
 static const char *conf_file = "/home/davis/.config/dwm/dwm.conf";
 //Expects to see a char **
 static void hot_reload(const Arg *arg){
-  LOG(((char **)arg->v)[0]);
+  if(allocd){
+    free(dmenucmd[0]);
+  }
   char buf[128];
   int fd = open(conf_file, O_RDONLY);
   if(fd == 0){
     LOGERR("failed to open dwm.conf");
     return;
   }
-  size_t bytes_read = read(fd, buf, sizeof(buf)/sizeof(char));
+  int bytes_read = read(fd, buf, sizeof(buf)/sizeof(char));
   buf[bytes_read] = 0; // < Null terminate for saftey :D
-  char *ptr = (char *)malloc(bytes_read*sizeof(char));
+  char *ptr = (char *)malloc(bytes_read*sizeof(char)+1);
   strncpy(ptr,buf,bytes_read);
   close(fd);
+  if(ptr[strlen(ptr)-1] == '\n'){
+    ptr[strlen(ptr)-1] = 0;
+  }
   LOG(ptr);
-  free(ptr);
-  ptr = NULL;
+  if(arg->i == LAUNCHER){
+    dmenucmd[0] = ptr;
+    dmenucmd[1] = NULL;
+    dmenucmd[2] = NULL;
+    allocd = 1;
+  }
+  LOG(dmenucmd[0]);
+  LOG(dmenucmd[1]);
+  LOG(dmenucmd[2]);
 }
-#undef LOG
-#undef LOGERR
 
 int
 main(int argc, char *argv[])

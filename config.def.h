@@ -1,4 +1,5 @@
 /* See LICENSE file for copyright and license details. */
+#include <X11/X.h>
 #include <X11/XF86keysym.h>
 /* appearance */
 static const unsigned int borderpx  = 2;        /* border pixel of windows */
@@ -92,25 +93,24 @@ static const Layout layouts[] = {
 
 /* commands */
 static char dmenumon[2] = "0"; /* component of dmenucmd, manipulated in spawn() */
-static const char *dmenucmd[] = {"rofi", "-show", "run", NULL};
+static char *dmenucmd[] = {"rofi", "-show", "run", NULL};
 static const char *quickbrowsercmd[] = {"rofi", "-show", "websearch", NULL};
 static const char *termcmd[]  = { "alacritty", NULL };
 
 static const char *brightnessup[]   = { "brightnessctl", "set", "+5%", NULL };
 static const char *brightnessdown[] = { "brightnessctl", "set", "5%-", NULL };
-static const char *volumeup[] = {
-    "amixer", "set", "Master", "5%+", NULL
-};
-static const char *volumedown[] = {
-    "amixer", "set", "Master", "5%-", NULL
-};
-static const char *volumemute[] = {
-    "amixer", "set", "Master", "toggle", NULL
-};
+static const char *volumeup[] = { "amixer", "set", "Master", "5%+", NULL };
+static const char *volumedown[] = { "amixer", "set", "Master", "5%-", NULL };
+static const char *volumemute[] = { "amixer", "set", "Master", "toggle", NULL };
 static const char *screenshot[] = {"sh", "-c", "maim -s | xclip -selection clipboard -t image/png -i", NULL};
 
-static const Key keys[] = {
-
+typedef enum {
+  KEYBIND,
+  LAUNCHER
+}setting_t;
+//{<type_of_setting>, <setting_to_change>}
+static Key keys[] = {
+  { MODKEY|ShiftMask,             XK_r,      hot_reload,     {.i = LAUNCHER}},
   { MODKEY,                       XK_minus,  setgaps,        {.i = -1 } },
   { MODKEY,                       XK_equal,  setgaps,        {.i = +1 } },
   { MODKEY|ShiftMask,             XK_equal,  setgaps,        {.i = 0  } },
