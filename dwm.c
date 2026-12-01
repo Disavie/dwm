@@ -28,6 +28,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <fcntl.h>
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <X11/cursorfont.h>
@@ -2343,30 +2344,32 @@ zoom(const Arg *arg)
 
 #define LOGERR(err) do{ \
   FILE *testfile = fopen("/tmp/reload_err", "a");\
-  fputs(err, testfile);\
+  fprintf(testfile, "%s\n", err);\
   fclose(testfile);\
 }while(0)
 
 #define LOG(msg) do{ \
   FILE *testfile = fopen("/tmp/reload_log", "a");\
-  fputs(msg, testfile);\
+  fprintf(testfile, "%s\n", msg);\
   fclose(testfile);\
 }while(0)
 
+
 static const char *conf_file = "/home/davis/.config/dwm/dwm.conf";
+//Expects to see a char **
 static void hot_reload(const Arg *arg){
-  LOG((char *)arg->v);
+  LOG(((char **)arg->v)[0]);
   char buf[128];
-  FILE *fd = fopen(conf_file, "r");
-  if(fd == NULL){
+  int fd = open(conf_file, O_RDONLY);
+  if(fd == 0){
     LOGERR("failed to open dwm.conf");
     return;
   }
-  size_t bytes_read = fread(buf, sizeof(buf), sizeof(char), fd);
+  size_t bytes_read = read(fd, buf, sizeof(buf)/sizeof(char));
   buf[bytes_read] = 0; // < Null terminate for saftey :D
   char *ptr = (char *)malloc(bytes_read*sizeof(char));
   strncpy(ptr,buf,bytes_read);
-  fclose(fd);
+  close(fd);
   LOG(ptr);
   free(ptr);
   ptr = NULL;
