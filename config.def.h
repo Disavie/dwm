@@ -11,6 +11,11 @@ static const char *fonts[] = {
     "monospace:size=8",
     "Symbols Nerd Font:size=8",
 };
+static int truncate_icons_after = 2;
+static char truncate_symbol[] = "...";
+static char outer_separator_beg = '[';
+static char outer_separator_end = ']';
+static char inner_separator = ',';
 static const char dmenufont[]       = "monospace:size=10";
 static const char col_gray1[]       = "#222222";
 static const char col_gray2[]       = "#444444";
@@ -49,12 +54,12 @@ static const Rule rules[] = {
 	 *	WM_NAME(STRING) = title
 	 */
 	/* class      instance    title       tags mask     isfloating   monitor */
-	{   "Alacritty",     NULL,       NULL,       1,          False,       -1 },
-	{   "Navigator",     NULL,       NULL,       1<<1,       False,       -1 },
-	{   "firefox",       NULL,       NULL,       1<<1,       False,       -1 },
-	{   "my_settings",   NULL,       NULL,       0,          1,           -1 },
-	{   "arandr",        NULL,       NULL,       0,          1,           -1 },
-	{   "Thunar",   NULL,       NULL,       0,          1,           -1 },
+	{   "Alacritty",     NULL,       NULL,       1,          False,       -1, ""},
+	{   "Navigator",     NULL,       NULL,       1<<1,       False,       -1, "󰈹"},
+	{   "firefox",       NULL,       NULL,       1<<1,       False,       -1, "󰈹"},
+	{   "my_settings",   NULL,       NULL,       0,          1,           -1, ""},
+	{   "arandr",        NULL,       NULL,       0,          1,           -1, ""},
+	{   "Thunar",        NULL,       NULL,       0,          1,           -1, ""}
 };
 
 /* layout(s) */
