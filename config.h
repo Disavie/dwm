@@ -1,7 +1,7 @@
 /* See LICENSE file for copyright and license details. */
 #include <X11/XF86keysym.h>
 /* appearance */
-static const unsigned int borderpx  = 0;        /* border pixel of windows */
+static const unsigned int borderpx  = 2;        /* border pixel of windows */
 static const unsigned int gappx     = 4;        /* gap pixel between windows */
 static const unsigned int snap      = 5;       /* snap pixel */
 static const int user_bh            = 0;        /* 2 is the default spacing around the bar's font */
@@ -45,7 +45,7 @@ static const Rule rules[] = {
 	{   "firefox",       NULL,       NULL,       1<<1,       False,       -1 },
 	{   "my_settings",   NULL,       NULL,       0,          1,           -1 },
 	{   "arandr",        NULL,       NULL,       0,          1,           -1 },
-	{   "pavucontrol",   NULL,       NULL,       0,          1,           -1 },
+	{   "Thunar",   NULL,       NULL,       0,          1,           -1 },
 };
 
 /* layout(s) */
@@ -96,6 +96,10 @@ static const char *volumemute[] = {
 static const char *screenshot[] = {"sh", "-c", "maim -s | xclip -selection clipboard -t image/png -i", NULL};
 
 static const Key keys[] = {
+
+	{ MODKEY,                       XK_minus,  setgaps,        {.i = -1 } },
+	{ MODKEY,                       XK_equal,  setgaps,        {.i = +1 } },
+	{ MODKEY|ShiftMask,             XK_equal,  setgaps,        {.i = 0  } },
 	/* modifier                     key        function        argument */
 	{ MODKEY,                       XK_d,      spawn,          {.v = dmenucmd } },
     { MODKEY,		                XK_n,      spawn,          {.v = quickbrowsercmd } },

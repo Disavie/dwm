@@ -1,0 +1,34 @@
+
+--- a/fibonacci.c
++++ b/fibonacci.c
+@@ -2,7 +2,7 @@
+ fibonacci(Monitor *mon, int s) {
+ 	unsigned int i, n, nx, ny, nw, nh;
+-	unsigned int gap = gappx;
++	unsigned int gap = mon->gappx;
+ 	Client *c;
+
+ 	for(n = 0, c = nexttiled(mon->clients); c; c = nexttiled(c->next), n++);
+@@ -10,10 +10,10 @@
+-	nx = mon->wx;
+-	ny = mon->wy;
+-	nw = mon->ww;
+-	nh = mon->wh;
++	nx = mon->wx + gap;
++	ny = mon->wy + gap;
++	nw = mon->ww - 2 * gap;
++	nh = mon->wh - 2 * gap;
+
+ 	for(i = 0, c = nexttiled(mon->clients); c; c = nexttiled(c->next)) {
+@@ -40,9 +40,9 @@
+ 			if(i == 0) {
+ 				if(n != 1)
+-					nw = (mon->ww - gap) * mon->mfact;
+-				ny = mon->wy;
++					nw = (mon->ww - 3 * gap) * mon->mfact;
++				ny = mon->wy + gap;
+ 			}
+ 			else if(i == 1)
+-				nw = mon->ww - nw - gap;
++				nw = mon->ww - nw - 3 * gap;
+
