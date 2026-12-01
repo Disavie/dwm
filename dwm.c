@@ -2407,16 +2407,18 @@ static void load_config(const Arg *arg){
     for(int i = 0; i < len; i++){
       //Refresh dmenucmd
       if(strcmp(tokens[0], "run") == 0){
-        dmenucmd = malloc(sizeof(char *) * (tokensc + 1));
-        for(int j = 0; j < tokensc; j++){
+        dmenucmd_len = tokensc-1;
+        dmenucmd = malloc(sizeof(char *) * (dmenucmd_len + 1));
+        for(int j = 0; j < dmenucmd_len; j++){
           dmenucmd[j] = strdup(tokens[j+1]);
         }
-        dmenucmd[tokensc-1] = NULL;
-        dmenucmd_len = tokensc-1;
+        dmenucmd[dmenucmd_len] = NULL;
 
       } else if(strcmp(tokens[0], "topbar") == 0){
+        LOG("updating topbar!");
         topbar = atoi(tokens[1]);
       } else if(strcmp(tokens[0], "user_bh") == 0){
+        LOG("updating user_bd!");
         topbar = atoi(tokens[1]);
       }
     }
