@@ -870,7 +870,7 @@ drawbar(Monitor *m)
     //also, readd the draw fill
 	int boxs = drw->fonts->h / 9;
 	int boxw = bh - 2;
-    int centering_padding = 3;
+  int centering_padding = 3;
     
 	//int boxs = drw->fonts->h / 9;
 	//int boxw = drw->fonts->h / 6 + 2;
@@ -2394,6 +2394,7 @@ static void load_config(const Arg *arg){
   //Read current line of dwm.conf
   while(getline(&line, &n, fd) != -1){
     line[strlen(line)-1] = 0; //< Strip trailing \n
+    tokensc = 0;
     //Get all* items for the line as tokens
     LOG(line);
     char * tok = strtok(line," ");
@@ -2404,35 +2405,44 @@ static void load_config(const Arg *arg){
     }
     //Check if we add should update any settings
 
-    for(int i = 0; i < len; i++){
-      //Refresh dmenucmd
-      if(strcmp(tokens[0], "run") == 0){
-        dmenucmd_len = tokensc-1;
-        dmenucmd = malloc(sizeof(char *) * (dmenucmd_len + 1));
-        for(int j = 0; j < dmenucmd_len; j++){
-          dmenucmd[j] = strdup(tokens[j+1]);
-        }
-        dmenucmd[dmenucmd_len] = NULL;
-
-      } else if(strcmp(tokens[0], "topbar") == 0){
-        LOG("updating topbar!");
-        topbar = atoi(tokens[1]);
-      } else if(strcmp(tokens[0], "user_bh") == 0){
-        LOG("updating user_bd!");
-        topbar = atoi(tokens[1]);
+    //Refresh dmenucmd
+    if(strcmp(tokens[0], "run") == 0){
+      dmenucmd_len = tokensc-1;
+      dmenucmd = malloc(sizeof(char *) * (dmenucmd_len + 1));
+      for(int j = 0; j < dmenucmd_len; j++){
+        dmenucmd[j] = strdup(tokens[j+1]);
       }
+      dmenucmd[dmenucmd_len] = NULL;
+    } else if(strcmp(tokens[0], "topbar") == 0){
+      LOG("updating topbar!");
+      topbar = atoi(tokens[1]);
+    } else if(strcmp(tokens[0], "user_bh") == 0){
+      LOG("updating user_bh!");
+      user_bh = atoi(tokens[1]);
     }
     free(line);
+    line = NULL;
   }
-  LOG("about to exit load_config");
+  fclose(fd);
+  if (drw) {
+    bh = drw->fonts->h + user_bh;
+    drw_resize(drw, sw, bh);
 
+    for (Monitor *m = mons; m; m = m->next) {
+      m->topbar = topbar;
+      updatebarpos(m);
+      XMoveResizeWindow(dpy, m->barwin,
+          m->wx, m->by, m->ww, bh);
+    }
+    drawbars();
+  }
+  
+  LOG("about to exit load_config");
 }
 
 void
 free_settings(void * set){
   //explicity pass on the cast where this is the stack allocated default_dmenucmd 
-  LOG(default_dmenucmd);
-  LOG(dmenucmd);
   if(set == dmenucmd && set != default_dmenucmd){
     int l = dmenucmd_len;
     while(l > 0){
@@ -2456,13 +2466,15 @@ main(int argc, char *argv[])
 	if (!(dpy = XOpenDisplay(NULL)))
 		die("dwm: cannot open display");
 	checkotherwm();
+  const Arg _init = { .i = 6 };
+  load_config(&(_init));
 	setup();
 #ifdef __OpenBSD__
 	if (pledge("stdio rpath proc exec", NULL) == -1)
 		die("pledge");
 #endif /* __OpenBSD__ */
-  const Arg _init = { .i = 6 };
-  load_config(&(_init));
+  LOG(topbar ? "topbar = 1" : "topbar = 0");
+  LOG(user_bh ? "user_bh = 1" : "user_bh = 0");
 	scan();
 	run();
 	cleanup();
